@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCP Associate Cloud Engineer 模擬考試</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --success: #0f9d58;
+      --error: #d93025;
+      --warning: #f4b400;
+      --bg: #f8f9fa;
+      --card-bg: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --text-secondary: #5f6368;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', 'Noto Sans TC', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 4px rgba(0,0,0,.2);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 500; }
+    #progress-bar-wrap {
+      width: 200px;
+      height: 6px;
+      background: rgba(255,255,255,.3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      background: #fff;
+      border-radius: 3px;
+      transition: width .3s;
+    }
+    #progress-text { font-size: .85rem; opacity: .9; }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 24px 16px 80px;
+    }
+
+    /* ── Controls bar ── */
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .controls select, .controls input[type=number] {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: .9rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background .2s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-outline:hover { background: #e8f0fe; }
+    .btn-danger { background: var(--error); color: #fff; }
+
+    /* ── Question Card ── */
+    .question-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.08);
+      padding: 28px;
+      margin-bottom: 20px;
+      transition: box-shadow .2s;
+    }
+
+    .question-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+    .badge-blue { background: #e8f0fe; color: var(--primary); }
+    .badge-orange { background: #fce8b2; color: #c77400; }
+
+    .question-text {
+      font-size: 1.02rem;
+      line-height: 1.65;
+      margin-bottom: 22px;
+      max-width: 120ch;
+      color: var(--text);
+    }
+
+    /* ── Options ── */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      user-select: none;
+    }
+    .option:hover:not(.disabled) { border-color: var(--primary); background: #f0f4ff; }
+    .option.disabled { cursor: default; }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--text-secondary);
+      transition: background .15s, color .15s;
+    }
+    /* 複選題：方形框 */
+    .option.multi .option-letter {
+      border-radius: 4px;
+    }
+    .option-text {
+      flex: 1;
+      line-height: 1.55;
+      font-size: .97rem;
+    }
+
+    /* Selected / Correct / Wrong states */
+    .option.selected { border-color: var(--primary); background: #e8f0fe; }
+    .option.selected .option-letter { background: var(--primary); color: #fff; }
+
+    .option.correct { border-color: var(--success); background: #e6f4ea; }
+    .option.correct .option-letter { background: var(--success); color: #fff; }
+
+    .option.wrong { border-color: var(--error); background: #fce8e6; }
+    .option.wrong .option-letter { background: var(--error); color: #fff; }
+
+    /* ── Answer Panel ── */
+    .answer-panel {
+      margin-top: 20px;
+      padding: 18px 20px;
+      border-radius: 8px;
+      border-left: 4px solid var(--success);
+      background: #e6f4ea;
+      display: none;
+    }
+    .answer-panel.wrong-panel { border-color: var(--error); background: #fce8e6; }
+    .answer-panel.show { display: block; }
+
+    .answer-verdict {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .answer-verdict.correct { color: var(--success); }
+    .answer-verdict.wrong { color: var(--error); }
+
+    .explanation-text {
+      font-size: .92rem;
+      line-height: 1.65;
+      color: #3c4043;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .answer-panel {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* ── Note Panel ── */
+    .note-panel {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #fffde7;
+      border-left: 4px solid var(--warning);
+    }
+    .note-panel label {
+      font-size: .82rem;
+      font-weight: 600;
+      color: #7b5200;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .note-panel textarea {
+      width: 100%;
+      min-height: 72px;
+      border: 1px solid #f4b400;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: .9rem;
+      font-family: inherit;
+      resize: vertical;
+      background: #fff;
+      color: var(--text);
+    }
+    .note-panel textarea:focus { outline: none; border-color: #c77400; }
+    .note-saved-hint {
+      font-size: .78rem;
+      color: #7b5200;
+      margin-top: 4px;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .note-saved-hint.show { opacity: 1; }
+
+    /* ── Navigation ── */
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+    }
+    .nav-row .btn { min-width: 110px; }
+
+    /* ── Stats overlay ── */
+    #stats-panel {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.15);
+      padding: 32px;
+      text-align: center;
+      display: none;
+    }
+    #stats-panel.show { display: block; }
+    .stats-circle {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .stats-circle.pass { background: var(--success); }
+    .stats-circle.fail { background: var(--error); }
+    .stats-circle small { font-size: .85rem; font-weight: 400; }
+    .stats-detail { display: flex; gap: 24px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+    .stat-item { text-align: center; }
+    .stat-item .num { font-size: 1.8rem; font-weight: 700; }
+    .stat-item .label { font-size: .82rem; color: var(--text-secondary); }
+
+    /* ── Loading ── */
+    #loading {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-secondary);
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Mode selector ── */
+    .mode-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 32px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.12);
+      margin-bottom: 24px;
+    }
+    .mode-card h2 { font-size: 1.5rem; margin-bottom: 8px; }
+    .mode-card p { color: var(--text-secondary); margin-bottom: 24px; }
+    .mode-buttons { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .mode-btn {
+      padding: 16px 28px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      text-align: center;
+      transition: all .2s;
+      min-width: 160px;
+    }
+    .mode-btn:hover { border-color: var(--primary); background: #e8f0fe; }
+    .mode-btn.active { border-color: var(--primary); background: #e8f0fe; }
+    .mode-btn .icon { font-size: 2rem; margin-bottom: 8px; }
+    .mode-btn .title { font-weight: 600; font-size: 1rem; }
+    .mode-btn .desc { font-size: .8rem; color: var(--text-secondary); margin-top: 4px; }
+
+    /* ── Bookmark ── */
+    .bookmark-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.4rem;
+      padding: 4px;
+      transition: transform .2s;
+      line-height: 1;
+    }
+    .bookmark-btn:hover { transform: scale(1.2); }
+
+    /* ── Exam layout ── */
+    .exam-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .q-navigator-side .sidebar-label {
+      font-size: .78rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .exam-main { min-width: 0; }
+
+    /* ── Question navigator ── */
+    .q-navigator {
+      display: grid;
+      grid-template-columns: repeat(50, 26px);
+      gap: 4px;
+    }
+    .q-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: .78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .15s;
+    }
+    .q-dot.current { border-color: var(--primary); color: var(--primary); }
+    .q-dot.answered-correct { background: var(--success); border-color: var(--success); color: #fff; }
+    .q-dot.answered-wrong { background: var(--error); border-color: var(--error); color: #fff; }
+    .q-dot.answered-skipped { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .q-dot.bookmarked { outline: 2px solid var(--warning); outline-offset: 2px; }
+
+    /* Responsive */
+    @media (max-width: 700px) {
+      .q-navigator { grid-template-columns: repeat(10, 26px); }
+      .controls { gap: 8px; }
+      .question-card { padding: 20px 16px; }
+      header h1 { font-size: 1rem; }
+      #progress-bar-wrap { width: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <h1>GCP ACE 模擬考試</h1>
+    <div id="progress-text"></div>
+  </div>
+  <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+</header>
+
+<div class="container">
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>載入題目中...</p>
+  </div>
+
+  <div id="start-screen" style="display:none;">
+    <div class="mode-card">
+      <h2>GCP Associate Cloud Engineer</h2>
+      <p id="total-q-info">載入中...</p>
+      <div class="mode-buttons">
+        <div class="mode-btn active" data-mode="practice" onclick="selectMode('practice')">
+          <div class="icon">📝</div>
+          <div class="title">練習模式</div>
+          <div class="desc">選擇後立即顯示答案與說明</div>
+        </div>
+        <div class="mode-btn" data-mode="exam" onclick="selectMode('exam')">
+          <div class="icon">⏱️</div>
+          <div class="title">模擬考試</div>
+          <div class="desc">完成後統一顯示結果</div>
+        </div>
+        <div class="mode-btn" data-mode="bookmarks" onclick="selectMode('bookmarks')">
+          <div class="icon">🔖</div>
+          <div class="title">書籤題目</div>
+          <div class="desc">只練習已書籤的題目</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label style="font-size:.9rem;color:var(--text-secondary);">題數：</label>
+      <input type="number" id="q-count" value="20" min="5" max="500" style="width:80px;" />
+      <label style="font-size:.9rem;color:var(--text-secondary);">從第：</label>
+      <input type="number" id="q-start" value="1" min="1" style="width:80px;" />
+      <button class="btn btn-primary" onclick="startExam()">開始考試</button>
+      <button class="btn btn-outline" onclick="startExam(true)">隨機出題</button>
+      <button class="btn btn-outline" onclick="exportData()" title="匯出書籤與筆記">📤 匯出</button>
+      <button class="btn btn-outline" onclick="importData()" title="匯入書籤與筆記">📥 匯入</button>
+    </div>
+  </div>
+
+  <div id="exam-screen" style="display:none;">
+    <div class="exam-layout">
+      <div class="q-navigator-side">
+        <div class="sidebar-label">題目導覽</div>
+        <div class="q-navigator" id="q-navigator" style="grid-template-columns: repeat(50, 26px);"></div>
+      </div>
+      <div class="exam-main">
+        <div id="question-area"></div>
+        <div class="nav-row">
+          <button class="btn btn-outline" onclick="prevQuestion()">← 上一題</button>
+          <button class="btn btn-outline" onclick="skipQuestion()">略過 →</button>
+          <button id="end-btn" class="btn btn-danger" onclick="endPractice()">結束練習</button>
+          <button class="btn btn-primary" onclick="nextQuestion()">下一題 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="stats-panel"></div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let allQuestions = [];
+let examQuestions = [];
+let currentIndex = 0;
+let userAnswers = {};   // index → { selected: string|string[], correct: bool, skipped? }
+let mode = 'practice';
+let bookmarks = new Set(JSON.parse(localStorage.getItem('gcp_bookmarks') || '[]'));
+let notes = JSON.parse(localStorage.getItem('gcp_notes') || '{}');
+
+// ── Multi-answer helpers ────────────────────────────────
+function isMulti(q) {
+  return q.answer && q.answer.includes(',');
+}
+function correctAnswers(q) {
+  return q.answer ? q.answer.split(',').map(s => s.trim()) : [];
+}
+// pendingMulti: letters selected before confirming (for multi questions)
+let pendingMulti = new Set();
+
+// ── Load data ──────────────────────────────────────────
+async function loadQuestions() {
+  try {
+    const res = await fetch('questions.json');
+    if (!res.ok) throw new Error('questions.json not found');
+    allQuestions = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'block';
+    document.getElementById('total-q-info').textContent =
+      `共 ${allQuestions.length} 題，涵蓋 GCP ACE 考試範圍`;
+    document.getElementById('q-count').max = allQuestions.length;
+  } catch (e) {
+    document.getElementById('loading').innerHTML =
+      `<p style="color:var(--error)">⚠️ 無法載入題目：${e.message}</p>
+       <p style="margin-top:8px;font-size:.85rem;color:var(--text-secondary)">請確認 questions.json 在同一目錄下</p>`;
+  }
+}
+
+// ── Mode / Start ───────────────────────────────────────
+function selectMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-mode="${m}"]`).classList.add('active');
+}
+
+function endPractice() {
+  if (confirm('確定要結束練習並查看結果？')) showStats();
+}
+
+function startExam(randomize = false) {
+  let pool = allQuestions;
+  if (mode === 'bookmarks') {
+    pool = allQuestions.filter(q => bookmarks.has(q.id));
+    if (!pool.length) { alert('尚未書籤任何題目！'); return; }
+  }
+
+  const count = parseInt(document.getElementById('q-count').value) || 20;
+  const start = parseInt(document.getElementById('q-start').value) || 1;
+
+  if (randomize) {
+    pool = [...pool].sort(() => Math.random() - .5);
+    examQuestions = pool.slice(0, count);
+  } else {
+    const startIdx = pool.findIndex(q => q.id >= start);
+    examQuestions = pool.slice(Math.max(0, startIdx), Math.max(0, startIdx) + count);
+  }
+
+  if (!examQuestions.length) { alert('無符合條件的題目'); return; }
+
+  currentIndex = 0;
+  userAnswers = {};
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('stats-panel').classList.remove('show');
+  document.getElementById('exam-screen').style.display = 'block';
+  document.getElementById('end-btn').style.display = (mode === 'practice' || mode === 'bookmarks') ? 'inline-block' : 'none';
+
+  renderNavigator();
+  renderQuestion();
+}
+
+// ── Navigator ──────────────────────────────────────────
+function renderNavigator() {
+  const nav = document.getElementById('q-navigator');
+  nav.innerHTML = examQuestions.map((_, i) => {
+    const q = examQuestions[i];
+    const ans = userAnswers[i];
+    let cls = '';
+    if (i === currentIndex) cls = 'current';
+    else if (ans && ans.skipped) cls = 'answered-skipped';
+    else if (ans) cls = ans.correct ? 'answered-correct' : 'answered-wrong';
+    const bookmarkCls = bookmarks.has(q.id) ? ' bookmarked' : '';
+    return `<div class="q-dot ${cls}${bookmarkCls}" onclick="jumpTo(${i})">${i+1}</div>`;
+  }).join('');
+}
+
+function jumpTo(idx) {
+  currentIndex = idx;
+  pendingMulti = new Set();
+  renderNavigator();
+  renderQuestion();
+}
+
+// ── Question rendering ──────────────────────────────────
+function renderQuestion() {
+  const q = examQuestions[currentIndex];
+  const ans = userAnswers[currentIndex];
+  const isAnswered = !!ans && !ans.skipped;
+  const multi = isMulti(q);
+  const correctSet = new Set(correctAnswers(q));
+  const bookmarkIcon = bookmarks.has(q.id) ? '🔖' : '🏷️';
+
+  // Progress
+  const pct = Math.round((Object.keys(userAnswers).length / examQuestions.length) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent =
+    `${currentIndex + 1} / ${examQuestions.length}`;
+
+  // Options HTML
+  const selectedSet = isAnswered
+    ? new Set(Array.isArray(ans.selected) ? ans.selected : [ans.selected])
+    : pendingMulti;
+
+  const optionsHtml = Object.entries(q.options).map(([letter, text]) => {
+    let cls = 'option' + (multi ? ' multi' : '');
+    if (isAnswered) {
+      cls += ' disabled';
+      if (correctSet.has(letter)) cls += ' correct';
+      else if (selectedSet.has(letter) && !correctSet.has(letter)) cls += ' wrong';
+    } else if (multi && pendingMulti.has(letter)) {
+      cls += ' selected';
+    }
+    const clickHandler = isAnswered ? '' : `onclick="selectAnswer('${letter}')"`;
+    const optImg = q.option_images && q.option_images[letter]
+      ? `<img src="${q.option_images[letter]}" alt="Option ${letter} diagram" style="max-width:100%;border-radius:6px;margin-top:8px;display:block;">`
+      : '';
+    return `<div class="${cls}" data-letter="${letter}" ${clickHandler}>
+              <span class="option-letter">${letter}</span>
+              <span class="option-text">${escHtml(text)}${optImg}</span>
+            </div>`;
+  }).join('');
+
+  // Confirm button for multi-answer (only before answering)
+  const confirmBtn = (multi && !isAnswered)
+    ? `<button class="btn btn-primary" style="margin-top:14px;"
+         onclick="confirmMulti()">確認送出（已選 ${pendingMulti.size}/${correctSet.size}）</button>`
+    : '';
+
+  // Answer panel
+  let answerHtml = '';
+  if (isAnswered) {
+    const correct = ans.correct;
+    const verdictCls = correct ? 'correct' : 'wrong';
+    const icon = correct ? '✅' : '❌';
+    const verdictText = correct
+      ? '答對了！'
+      : `答錯了！正確答案是 ${q.answer}`;
+    answerHtml = `
+      <div class="answer-panel ${correct ? '' : 'wrong-panel'} show">
+        <div class="answer-verdict ${verdictCls}">${icon} ${verdictText}</div>
+        ${q.explanation ? `<div class="explanation-text">${escHtml(q.explanation)}</div>` : ''}
+        ${!correct ? `<button class="btn btn-outline" style="margin-top:12px;font-size:.85rem;" onclick="resetAnswer()">🔄 重新作答</button>` : ''}
+      </div>`;
+  }
+
+  // Multi-answer hint badge
+  const multiBadge = multi
+    ? `<span class="badge" style="background:#fce8b2;color:#7b5200;">複選題（選 ${correctSet.size} 個）</span>`
+    : '';
+
+  document.getElementById('question-area').innerHTML = `
+    <div class="question-card">
+      <div class="question-meta">
+        <span class="badge badge-blue">Q${q.id}</span>
+        <span class="badge badge-orange">第 ${currentIndex + 1} / ${examQuestions.length} 題</span>
+        ${multiBadge}
+        <button class="bookmark-btn" onclick="toggleBookmark(${q.id})" title="書籤">${bookmarkIcon}</button>
+        ${notes[q.id] ? '<span style="font-size:.85rem;color:#c77400;" title="有筆記">📝</span>' : ''}
+      </div>
+      <div class="question-text">${escHtml(q.question)}</div>
+      ${(q.images || (q.image ? [q.image] : [])).map((src, i) => `<img src="${src}" alt="Diagram ${i+1}" style="max-width:100%;border-radius:8px;margin-bottom:12px;display:block;">`).join('')}
+      <div class="options">${optionsHtml}</div>
+      ${confirmBtn}
+      ${answerHtml}
+      <div class="note-panel">
+        <label>📝 我的筆記</label>
+        <textarea id="note-input" placeholder="在這裡輸入筆記..." oninput="saveNote(${q.id})">${escHtml(notes[q.id] || '')}</textarea>
+        <div class="note-saved-hint" id="note-hint">已儲存</div>
+      </div>
+    </div>`;
+}
+
+// ── Actions ────────────────────────────────────────────
+function selectAnswer(letter) {
+  const q = examQuestions[currentIndex];
+  if (isMulti(q)) {
+    // Toggle selection in pending set
+    if (pendingMulti.has(letter)) pendingMulti.delete(letter);
+    else pendingMulti.add(letter);
+    renderQuestion();  // re-render to show selection state + update button count
+  } else {
+    // Single-answer: commit immediately
+    const isCorrect = letter === q.answer;
+    userAnswers[currentIndex] = { selected: letter, correct: isCorrect };
+    renderNavigator();
+    renderQuestion();
+  }
+}
+
+function confirmMulti() {
+  const q = examQuestions[currentIndex];
+  const correctSet = new Set(correctAnswers(q));
+  const selected = [...pendingMulti];
+  const isCorrect = selected.length === correctSet.size &&
+                    selected.every(l => correctSet.has(l));
+  userAnswers[currentIndex] = { selected, correct: isCorrect };
+  pendingMulti = new Set();
+  renderNavigator();
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if (!userAnswers[currentIndex]) {
+    userAnswers[currentIndex] = { selected: null, correct: false, skipped: true };
+  }
+  pendingMulti = new Set();
+  if (currentIndex < examQuestions.length - 1) {
+    currentIndex++;
+    renderNavigator();
+    renderQuestion();
+  } else {
+    showStats();
+  }
+}
+
+function prevQuestion() {
+  pendingMulti = new Set();
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderNavigator();
+    renderQuestion();
+  }
+}
+
+function skipQuestion() {
+  userAnswers[currentIndex] = { selected: null, correct: false, skipped: true };
+  pendingMulti = new Set();
+  if (currentIndex < examQuestions.length - 1) {
+    currentIndex++;
+  }
+  renderNavigator();
+  renderQuestion();
+}
+
+function toggleBookmark(qId) {
+  if (bookmarks.has(qId)) bookmarks.delete(qId);
+  else bookmarks.add(qId);
+  localStorage.setItem('gcp_bookmarks', JSON.stringify([...bookmarks]));
+  renderNavigator();
+  renderQuestion();
+}
+
+let _noteTimer = null;
+function saveNote(qId) {
+  const val = document.getElementById('note-input').value;
+  if (val.trim()) notes[qId] = val;
+  else delete notes[qId];
+  localStorage.setItem('gcp_notes', JSON.stringify(notes));
+  const hint = document.getElementById('note-hint');
+  if (hint) {
+    hint.classList.add('show');
+    clearTimeout(_noteTimer);
+    _noteTimer = setTimeout(() => hint.classList.remove('show'), 1500);
+  }
+}
+
+// ── Stats ──────────────────────────────────────────────
+function showStats() {
+  const total = examQuestions.length;
+  const answered = Object.values(userAnswers).filter(a => !a.skipped);
+  const correct = Object.values(userAnswers).filter(a => a.correct).length;
+  const wrong = answered.length - correct;
+  const skipped = Object.values(userAnswers).filter(a => a.skipped).length;
+  const pct = Math.round((correct / total) * 100);
+  const pass = pct >= 70;
+
+  document.getElementById('exam-screen').style.display = 'none';
+  const panel = document.getElementById('stats-panel');
+  panel.innerHTML = `
+    <div class="stats-circle ${pass ? 'pass' : 'fail'}">
+      ${pct}%<small>${pass ? '通過' : '未通過'}</small>
+    </div>
+    <h2 style="margin-bottom:8px;">${pass ? '🎉 恭喜通過！' : '繼續加油！'}</h2>
+    <p style="color:var(--text-secondary);margin-bottom:20px;">通過標準：70%</p>
+    <div class="stats-detail">
+      <div class="stat-item"><div class="num" style="color:var(--success)">${correct}</div><div class="label">答對</div></div>
+      <div class="stat-item"><div class="num" style="color:var(--error)">${wrong}</div><div class="label">答錯</div></div>
+      <div class="stat-item"><div class="num" style="color:var(--warning)">${skipped}</div><div class="label">略過</div></div>
+      <div class="stat-item"><div class="num">${total}</div><div class="label">總題數</div></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+      <button class="btn btn-primary" onclick="reviewAnswers()">檢視答題</button>
+      <button class="btn btn-outline" onclick="backToStart()">重新開始</button>
+    </div>`;
+  panel.classList.add('show');
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('progress-text').textContent = `完成 ${total} 題`;
+}
+
+function reviewAnswers() {
+  document.getElementById('stats-panel').classList.remove('show');
+  document.getElementById('exam-screen').style.display = 'block';
+  document.getElementById('end-btn').style.display = (mode === 'practice' || mode === 'bookmarks') ? 'inline-block' : 'none';
+  currentIndex = 0;
+  renderNavigator();
+  renderQuestion();
+}
+
+function backToStart() {
+  document.getElementById('stats-panel').classList.remove('show');
+  document.getElementById('exam-screen').style.display = 'none';
+  document.getElementById('start-screen').style.display = 'block';
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('progress-text').textContent = '';
+}
+
+// ── Helpers ────────────────────────────────────────────
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+}
+
+// ── Reset Answer ───────────────────────────────────────
+function resetAnswer() {
+  delete userAnswers[currentIndex];
+  pendingMulti = new Set();
+  renderNavigator();
+  renderQuestion();
+}
+
+// ── Export / Import ────────────────────────────────────
+function exportData() {
+  const data = {
+    bookmarks: [...bookmarks],
+    notes: notes
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'gcp-ace-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.bookmarks) {
+          bookmarks = new Set(data.bookmarks);
+          localStorage.setItem('gcp_bookmarks', JSON.stringify([...bookmarks]));
+        }
+        if (data.notes) {
+          notes = data.notes;
+          localStorage.setItem('gcp_notes', JSON.stringify(notes));
+        }
+        alert(`✅ 匯入成功！書籤 ${bookmarks.size} 題，筆記 ${Object.keys(notes).length} 則`);
+      } catch {
+        alert('❌ 檔案格式錯誤，請選擇正確的備份檔');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ── Init ───────────────────────────────────────────────
+loadQuestions();
+</script>
+</body>
+</html>
